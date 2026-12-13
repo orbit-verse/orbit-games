@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090D12">
+  <title>ABC Puzzle · Orbit</title>
+  <meta name="claude:search" content="ABC Puzzle, a letter-matching game for toddlers. A grown-up picks 3 to 5 letters and a puzzle size, the child picks a cartoon dino buddy, then taps the matching letter to win jigsaw pieces of another dino picture. Dark, calm, phone-first design with big letter tiles.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/orbit.css">
+  <style>
+    /* =====================================================
+       ABC Puzzle styles (colours come from orbit.css)
+       ===================================================== */
+
+    /* Every screen: one phone-width column, full height */
+    .screen {
+      flex-direction: column;
+      gap: 16px;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 16px 24px 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      gap: 8px;
+    }
+
+    .brand { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; color: var(--color-text-muted); }
+    .muted { color: var(--color-text-muted); font-size: 12px; font-weight: 500; }
+    .spacer { flex-grow: 1; }
+
+    h1 { margin: 0; font-size: 32px; font-weight: 700; }
+    h2 { margin: 0; font-size: 18px; font-weight: 600; }
+    p  { margin: 0; }
+
+    .lead { font-size: 16px; line-height: 1.5; color: var(--color-text-secondary); }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .card-note { font-size: 14px; color: var(--color-text-secondary); }
+    .card-note.warn { color: var(--color-warning); }
+
+    .footer { text-align: center; font-size: 12px; color: var(--color-text-muted); }
+
+    /* ---------- Setup: letter grid and size choice ---------- */
+    .letter-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .toggle {
+      height: 44px;
+      border-radius: var(--radius-button);
+      border: 2px solid var(--color-elevated);
+      background: var(--color-elevated);
+      color: var(--color-text-primary);
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggle[aria-pressed="true"],
+    .toggle[aria-checked="true"] {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: var(--color-background);
+    }
+
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .size-grid .toggle { height: 48px; font-size: 16px; }
+
+    /* ---------- Buddy picker ---------- */
+    .dino-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .dino-card {
+      position: relative;
+      min-height: 150px;
+      border-radius: var(--radius-card);
+      border: 3px solid var(--color-elevated);
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .dino-card img { width: 100%; max-width: 112px; aspect-ratio: 1; object-fit: contain; }
+    .dino-card[aria-pressed="true"] { border-color: var(--color-accent); }
+
+    .dino-card .tick {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: var(--color-background);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dino-card[aria-pressed="true"] .tick { display: flex; }
+
+    /* ---------- Game screen ---------- */
+    .progress { min-width: 44px; text-align: right; font-size: 16px; font-weight: 600; color: var(--color-accent); }
+
+    .stage { display: flex; gap: 16px; align-items: stretch; }
+
+    .prompt {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .prompt-letter { font-size: 72px; line-height: 1; font-weight: 700; }
+    .prompt-picture { font-size: 64px; line-height: 1.1; }
+    .prompt-word-row { display: flex; align-items: center; gap: 8px; }
+    .prompt-word { font-size: 24px; font-weight: 600; }
+    .prompt-word .first { color: var(--color-accent); }
+
+    .board-wrap {
+      width: 40%;
+      max-width: 168px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* The puzzle board: a grid of empty slots that fill in */
+    .board {
+      display: grid;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--color-surface);
+    }
+
+    .slot {
+      border: 2px dashed var(--color-elevated);
+      background-color: var(--color-surface);
+      background-repeat: no-repeat;
+    }
+
+    .slot.is-next { border-color: var(--color-accent); }
+
+    .slot.is-filled {
+      border: 0;
+      background-color: var(--color-elevated);
+      animation: settle 300ms ease-out;
+    }
+
+    @keyframes settle {
+      from { transform: scale(0.85); }
+      to   { transform: scale(1); }
+    }
+
+    .board-label { text-align: center; }
+
+    /* Status line under the stage ("Which letter is B?") */
+    .status {
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      font-size: 16px;
+      color: var(--color-text-secondary);
+    }
+
+    .status strong { color: var(--color-text-primary); }
+    .status.good { color: var(--color-success); font-size: 18px; font-weight: 600; }
+    .status.oops { color: var(--color-warning); font-size: 18px; font-weight: 600; }
+    .status svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+    /* The four letter choices */
+    .options {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding-top: 24px;
+    }
+
+    .option {
+      height: clamp(96px, 15dvh, 128px);
+      border-radius: var(--radius-card);
+      border: 3px solid var(--color-elevated);
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      font-size: 64px;
+      font-weight: 700;
+      touch-action: manipulation;
+      transition: border-color 150ms, opacity 150ms;
+    }
+
+    .option[aria-pressed="true"] { border-color: var(--color-accent); }
+    .option.is-right { border-color: var(--color-success); }
+    .option.is-dim { color: var(--color-text-muted); }
+
+    /* A wrong pick fades and shows a small cross */
+    .option.is-wrong {
+      opacity: 0.4;
+      position: relative;
+    }
+
+    .option.is-wrong::after {
+      content: "\00d7";
+      position: absolute;
+      top: 4px;
+      right: 12px;
+      font-size: 28px;
+      color: var(--color-warning);
+    }
+
+    /* The dino buddy that sits on the picked letter */
+    .buddy {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 72px;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 250ms ease-out, opacity 150ms;
+    }
+
+    .buddy.is-shown { opacity: 1; }
+    .buddy.no-slide { transition: opacity 150ms; }
+
+    .buddy-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 3px solid var(--color-accent);
+      background: var(--color-elevated);
+      transform-origin: 50% 90%;
+    }
+
+    .buddy-face img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .buddy.is-shown .buddy-face { animation: wiggle 600ms ease-in-out infinite alternate; }
+
+    @keyframes wiggle {
+      from { transform: rotate(-7deg); }
+      to   { transform: rotate(7deg); }
+    }
+
+    /* While the buddy carries a piece across the screen */
+    .carrier {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .carrier .buddy-face { width: 72px; height: 72px; }
+
+    .carrier .piece {
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      transform: translateX(-50%) rotate(-6deg);
+      border-radius: 6px;
+      border: 2px solid var(--color-background);
+      background-color: var(--color-elevated);
+      background-repeat: no-repeat;
+    }
+
+    .submit { min-height: 64px; font-size: 18px; }
+
+    /* ---------- Finish screen ---------- */
+    .done-head { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 16px; text-align: center; }
+    .done-badge { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-success); }
+    .done-badge svg { width: 20px; height: 20px; }
+    .done-head h1 { font-size: 40px; }
+
+    .done-picture {
+      position: relative;
+      align-self: center;
+      width: min(100%, 320px);
+      aspect-ratio: 1;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      border: 3px solid var(--color-success);
+      background: var(--color-elevated);
+    }
+
+    .done-picture > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .done-picture .buddy-face { position: absolute; right: 12px; bottom: 12px; width: 72px; height: 72px; background: var(--color-surface); }
+
+    .done-stats { display: flex; justify-content: center; gap: 24px; }
+    .done-stat { display: flex; flex-direction: column; align-items: center; }
+    .done-stat .big { font-size: 32px; font-weight: 700; }
+    .done-divider { width: 1px; background: var(--color-elevated); }
+
+    .button-stack { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ---------- "Leave the game?" box for grown-ups ---------- */
+    .leave-box {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(9, 13, 18, 0.8);
+    }
+
+    .leave-box.is-open { display: flex; }
+    .leave-box .card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================
+       1. SETUP — a grown-up picks the letters and puzzle size
+       ===================================================== -->
+  <section class="screen is-active" id="screen-setup" aria-labelledby="setup-title">
+    <div class="topbar">
+      <span class="brand">ORBIT</span>
+      <span class="muted">For grown-ups</span>
+    </div>
+
+    <div>
+      <h1 id="setup-title">ABC Puzzle</h1>
+      <p class="lead">Pick 3 to 5 letters to practise, then hand over the phone.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Letters</h2>
+        <span class="card-note nums" id="letter-count" aria-live="polite">0 of 5 picked</span>
+      </div>
+      <div class="letter-grid" id="letter-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 id="size-title">Puzzle size</h2>
+        <span class="card-note nums" id="size-note">4 right answers to finish</span>
+      </div>
+      <div class="size-grid" id="size-grid" role="radiogroup" aria-labelledby="size-title"></div>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary" id="btn-start" disabled>Start the game</button>
+    <p class="footer nums"><span id="finished-count">0 puzzles finished</span> · <span class="version"></span></p>
+  </section>
+
+  <!-- =====================================================
+       2. BUDDY — the child picks a dino helper
+       ===================================================== -->
+  <section class="screen" id="screen-buddy" aria-labelledby="buddy-title">
+    <div class="topbar">
+      <button class="icon-btn" id="btn-buddy-back" aria-label="Back to letters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="muted" id="buddy-letters"></span>
+      <button class="icon-btn" id="btn-buddy-hear" aria-label="Hear it">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+    </div>
+
+    <h1 id="buddy-title" style="text-align: center;">Pick your dino buddy!</h1>
+    <div class="dino-grid" id="dino-grid"></div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary submit" id="btn-go" disabled>Pick a dino</button>
+  </section>
+
+  <!-- =====================================================
+       3. PLAY — match the letter, win puzzle pieces
+       ===================================================== -->
+  <section class="screen" id="screen-play" aria-label="Game">
+    <div class="topbar">
+      <button class="icon-btn" id="btn-home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <h2>ABC Puzzle</h2>
+      <span class="progress nums" id="progress" aria-label="Pieces found">0 / 4</span>
+    </div>
+
+    <div class="stage">
+      <div class="card prompt">
+        <span class="prompt-letter" id="prompt-letter">A</span>
+        <span class="prompt-picture" id="prompt-picture" role="img" aria-label=""></span>
+        <div class="prompt-word-row">
+          <span class="prompt-word" id="prompt-word"></span>
+          <button class="icon-btn" id="btn-hear" aria-label="Hear it">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="board" id="board" role="img" aria-label="Puzzle"></div>
+        <span class="muted board-label nums" id="board-label">0 pieces found</span>
+      </div>
+    </div>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="options" id="options">
+      <!-- The four letter buttons are added here by game.js -->
+      <div class="buddy" id="buddy" aria-hidden="true">
+        <div class="buddy-face"><img id="buddy-img" alt=""></div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn btn-primary submit" id="btn-submit" disabled>Submit</button>
+    <p class="footer nums"><span class="version"></span></p>
+  </section>
+
+  <!-- =====================================================
+       4. DONE — the finished puzzle
+       ===================================================== -->
+  <section class="screen" id="screen-done" aria-labelledby="done-title">
+    <div class="done-head">
+      <span class="done-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        Puzzle complete
+      </span>
+      <h1 id="done-title">You did it!</h1>
+      <p class="lead" id="done-message"></p>
+    </div>
+
+    <div class="done-picture">
+      <img id="done-img" alt="">
+      <div class="buddy-face"><img id="done-buddy-img" alt=""></div>
+    </div>
+
+    <div class="done-stats">
+      <div class="done-stat">
+        <span class="big nums" id="done-pieces">4</span>
+        <span class="muted">pieces found</span>
+      </div>
+      <div class="done-divider"></div>
+      <div class="done-stat">
+        <span class="big nums" id="done-total">1</span>
+        <span class="muted">puzzles finished</span>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+    <div class="button-stack">
+      <button class="btn btn-primary" id="btn-again">Play again</button>
+      <button class="btn btn-secondary" id="btn-change">Change letters</button>
+    </div>
+  </section>
+
+  <!-- Asked before leaving mid-game, so a stray tap doesn't end it -->
+  <div class="leave-box" id="leave-box" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+    <div class="card">
+      <h2 id="leave-title">Leave this game?</h2>
+      <p class="lead">The puzzle so far won't be kept.</p>
+      <button class="btn btn-secondary" id="btn-leave-no">Keep playing</button>
+      <button class="btn btn-primary" id="btn-leave-yes">Leave</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
