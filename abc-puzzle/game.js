@@ -13,7 +13,7 @@
 
 /* ---------- Settings: change these to tune the game ---------- */
 const SETTINGS = {
-  version: 'v2026-12-13a',
+  version: 'v2026-12-13c',
   minLetters: 3,
   maxLetters: 5,
   optionsPerRound: 4,          // letter buttons to choose from
@@ -25,7 +25,8 @@ const SETTINGS = {
   },
   carryMs: 900,                // how long the buddy takes to carry a piece
   nextRoundDelayMs: 600,       // pause after a right answer
-  speechRate: 0.8,             // read-aloud speed (1 = normal)
+  speechRate: 0.85,            // read-aloud speed (1 = normal)
+  speechPitch: 1.1,            // slightly brighter voice (1 = normal)
   storageKey: 'orbit-abc-puzzle',
 };
 
@@ -39,17 +40,36 @@ const DINOS = [
   { id: 'sunny',  name: 'Sunny',  img: 'images/sunny.webp' },
 ];
 
-/* ---------- One simple word and picture for each letter ---------- */
+/* ---------- Simple words and pictures for each letter ----------
+   Each letter has 2–3 examples. If a letter comes up more than
+   once in a game, it uses a different example each time.        */
 const WORDS = {
-  A: ['Ant', '🐜'],      B: ['Ball', '⚽'],      C: ['Cat', '🐱'],
-  D: ['Dog', '🐶'],      E: ['Egg', '🥚'],       F: ['Fish', '🐟'],
-  G: ['Grapes', '🍇'],   H: ['Hat', '🎩'],       I: ['Ice cream', '🍦'],
-  J: ['Juice', '🧃'],    K: ['Kite', '🪁'],      L: ['Lion', '🦁'],
-  M: ['Moon', '🌙'],     N: ['Nose', '👃'],      O: ['Orange', '🍊'],
-  P: ['Pig', '🐷'],      Q: ['Queen', '👸'],     R: ['Rabbit', '🐰'],
-  S: ['Sun', '☀️'],      T: ['Tree', '🌳'],      U: ['Umbrella', '☂️'],
-  V: ['Violin', '🎻'],   W: ['Whale', '🐳'],     X: ['X-ray', '🩻'],
-  Y: ['Yo-yo', '🪀'],    Z: ['Zebra', '🦓'],
+  A: [['Ant', '🐜'], ['Apple', '🍎'], ['Airplane', '✈️']],
+  B: [['Ball', '⚽'], ['Banana', '🍌'], ['Bear', '🐻']],
+  C: [['Cat', '🐱'], ['Car', '🚗'], ['Cake', '🎂']],
+  D: [['Dog', '🐶'], ['Duck', '🦆'], ['Drum', '🥁']],
+  E: [['Egg', '🥚'], ['Elephant', '🐘'], ['Eagle', '🦅']],
+  F: [['Fish', '🐟'], ['Frog', '🐸'], ['Flower', '🌸']],
+  G: [['Grapes', '🍇'], ['Giraffe', '🦒'], ['Gift', '🎁']],
+  H: [['Hat', '🎩'], ['Horse', '🐴'], ['House', '🏠']],
+  I: [['Ice cream', '🍦'], ['Ice', '🧊'], ['Island', '🏝️']],
+  J: [['Juice', '🧃'], ['Jeans', '👖'], ['Jacket', '🧥']],
+  K: [['Kite', '🪁'], ['Koala', '🐨'], ['Key', '🔑']],
+  L: [['Lion', '🦁'], ['Lemon', '🍋'], ['Leaf', '🍃']],
+  M: [['Moon', '🌙'], ['Monkey', '🐵'], ['Milk', '🥛']],
+  N: [['Nose', '👃'], ['Nut', '🥜'], ['Noodles', '🍜']],
+  O: [['Orange', '🍊'], ['Owl', '🦉'], ['Octopus', '🐙']],
+  P: [['Pig', '🐷'], ['Penguin', '🐧'], ['Pizza', '🍕']],
+  Q: [['Queen', '👸'], ['Question', '❓'], ['Quiet', '🤫']],
+  R: [['Rabbit', '🐰'], ['Rainbow', '🌈'], ['Rocket', '🚀']],
+  S: [['Sun', '☀️'], ['Star', '⭐'], ['Snake', '🐍']],
+  T: [['Tree', '🌳'], ['Tiger', '🐯'], ['Train', '🚂']],
+  U: [['Umbrella', '☂️'], ['Unicorn', '🦄'], ['Up', '⬆️']],
+  V: [['Violin', '🎻'], ['Van', '🚐'], ['Volcano', '🌋']],
+  W: [['Whale', '🐳'], ['Watch', '⌚'], ['Watermelon', '🍉']],
+  X: [['X-ray', '🩻'], ['Xmas tree', '🎄']],
+  Y: [['Yo-yo', '🪀'], ['Yarn', '🧶'], ['Yawn', '🥱']],
+  Z: [['Zebra', '🦓'], ['Zero', '0️⃣']],
 };
 
 const ALPHABET = Object.keys(WORDS);
@@ -58,7 +78,7 @@ const ALPHABET = Object.keys(WORDS);
 const saved = loadSaved();
 
 function loadSaved() {
-  const defaults = { letters: [], size: SETTINGS.defaultPuzzleSize, buddy: null, lastPuzzle: null, puzzlesDone: 0 };
+  const defaults = { letters: [], size: SETTINGS.defaultPuzzleSize, buddy: null, lastPuzzle: null, puzzlesDone: 0, voice: null };
   try {
     return Object.assign(defaults, JSON.parse(localStorage.getItem(SETTINGS.storageKey)) || {});
   } catch (e) {
@@ -96,12 +116,63 @@ function showScreen(id) {
   window.scrollTo(0, 0);
 }
 
-// Read words aloud with the phone's built-in voice (if it has one)
+/* ---------- Voice: reads words aloud with the device's built-in voices ----------
+   The grown-up can pick a voice on the setup screen. If they haven't,
+   we pick the most natural-sounding female English voice we can find. */
+const PREFERRED_VOICES = [
+  'Ava', 'Samantha', 'Karen', 'Moira', 'Tessa', 'Serena', 'Allison', 'Susan', 'Zoe',
+  'Kate', 'Fiona', 'Victoria', 'Google UK English Female', 'Google US English',
+  'Aria', 'Jenny', 'Libby', 'Sonia', 'Natasha', 'Zira',
+];
+// Joke voices on Apple devices: never pick these by default
+const NOVELTY_VOICES = ['Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Good News',
+  'Jester', 'Organ', 'Superstar', 'Trinoids', 'Whisper', 'Wobble', 'Zarvox', 'Junior', 'Ralph', 'Fred'];
+
+let englishVoices = [];
+let voice = null;
+
+function scoreVoice(v) {
+  let score = 0;
+  const i = PREFERRED_VOICES.findIndex((name) => v.name.includes(name));
+  if (i >= 0) score += 100 - i;                              // a known female voice
+  if (/premium|enhanced|natural|neural/i.test(v.name)) score += 50;  // better-quality versions
+  if (NOVELTY_VOICES.some((name) => v.name.includes(name))) score -= 200;
+  return score;
+}
+
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  englishVoices = speechSynthesis.getVoices()
+    .filter((v) => v.lang && v.lang.toLowerCase().startsWith('en'))
+    .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  voice = englishVoices.find((v) => v.name === saved.voice) || englishVoices[0] || null;
+  fillVoiceList();
+}
+
+function fillVoiceList() {
+  const list = $('voice-list');
+  if (!list) return;
+  list.innerHTML = '';
+  englishVoices.forEach((v) => {
+    const option = document.createElement('option');
+    option.value = v.name;
+    option.textContent = v.name.replace(/\s*\(.*\)\s*$/, '') + ' · ' + v.lang;
+    option.selected = voice && v.name === voice.name;
+    list.appendChild(option);
+  });
+  $('voice-card').hidden = englishVoices.length === 0;
+}
+
 function say(text) {
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const talk = new SpeechSynthesisUtterance(text);
+  if (voice) {
+    talk.voice = voice;
+    talk.lang = voice.lang;
+  }
   talk.rate = SETTINGS.speechRate;
+  talk.pitch = SETTINGS.speechPitch;
   speechSynthesis.speak(talk);
 }
 
@@ -142,6 +213,15 @@ function buildSetup() {
     });
     sizes.appendChild(btn);
   });
+
+  // Voice choice and test button
+  $('voice-list').addEventListener('change', (e) => {
+    voice = englishVoices.find((v) => v.name === e.target.value) || voice;
+    saved.voice = voice ? voice.name : null;
+    save();
+    say('Kite');
+  });
+  $('btn-voice-test').addEventListener('click', () => say('K is for Kite!'));
 
   $('btn-start').addEventListener('click', goToBuddy);
   updateSetup();
@@ -242,8 +322,9 @@ const game = {
   total: 4,         // pieces = right answers needed
   found: 0,
   pieceOrder: [],   // which slot each new piece goes into
-  queue: [],        // letters for each round
+  rounds: [],       // each round's letter, word and picture
   letter: null,     // this round's letter
+  word: '',         // this round's word, e.g. "Kite"
   picked: null,     // the letter the child tapped
   busy: false,      // true while the buddy is carrying a piece
 };
@@ -262,7 +343,7 @@ function startGame() {
   game.total = puzzleSize;
   game.found = 0;
   game.pieceOrder = shuffle([...Array(game.total).keys()]);
-  game.queue = makeLetterQueue(chosenLetters, game.total);
+  game.rounds = makeRounds(chosenLetters, game.total);
   game.busy = false;
 
   $('buddy-img').src = buddy.img;
@@ -272,17 +353,24 @@ function startGame() {
   nextRound();
 }
 
-// Every chosen letter comes up, in random order, with no letter twice in a row
-function makeLetterQueue(letters, count) {
-  const queue = [];
-  while (queue.length < count) {
-    let batch = shuffle(letters);
-    if (queue.length && batch[0] === queue[queue.length - 1] && batch.length > 1) {
+// Every chosen letter comes up, in random order, with no letter twice in a row.
+// If a letter comes up again, it gets a different word (Kite, then Koala).
+function makeRounds(letters, count) {
+  const order = [];
+  while (order.length < count) {
+    const batch = shuffle(letters);
+    if (order.length && batch[0] === order[order.length - 1] && batch.length > 1) {
       [batch[0], batch[1]] = [batch[1], batch[0]];
     }
-    queue.push(...batch);
+    order.push(...batch);
   }
-  return queue.slice(0, count);
+
+  const wordsLeft = {};   // each letter's examples, in random order
+  return order.slice(0, count).map((letter) => {
+    if (!wordsLeft[letter] || !wordsLeft[letter].length) wordsLeft[letter] = shuffle(WORDS[letter]);
+    const [word, picture] = wordsLeft[letter].shift();
+    return { letter, word, picture };
+  });
 }
 
 /* ---------- The puzzle board ---------- */
@@ -327,16 +415,16 @@ function updateProgress() {
 
 /* ---------- One round ---------- */
 function nextRound() {
-  game.letter = game.queue[game.found];
+  const round = game.rounds[game.found];
+  game.letter = round.letter;
+  game.word = round.word;
   game.picked = null;
   game.busy = false;
 
-  // The prompt: big letter, picture and word
-  const [word, picture] = WORDS[game.letter];
-  $('prompt-letter').textContent = game.letter;
-  $('prompt-picture').textContent = picture;
-  $('prompt-picture').setAttribute('aria-label', word);
-  $('prompt-word').innerHTML = '<span class="first">' + word[0] + '</span>' + word.slice(1);
+  // The prompt: a picture and its word (the letter itself is not shown)
+  $('prompt-picture').textContent = round.picture;
+  $('prompt-picture').setAttribute('aria-label', round.word);
+  $('prompt-word').innerHTML = '<span class="first">' + round.word[0] + '</span>' + round.word.slice(1);
 
   setStatus('ask');
   buildOptions();
@@ -403,8 +491,7 @@ function submitAnswer() {
     btn.classList.add('is-right');
     document.querySelectorAll('.option').forEach((b) => { if (b !== btn) b.classList.add('is-dim'); });
     setStatus('right');
-    const [word] = WORDS[game.letter];
-    say('Yes! ' + game.letter + ' is for ' + word);
+    say('Yes! ' + game.letter + ' is for ' + game.word);
     carryPiece().then(afterPiece);
   } else {
     // Wrong: fade that letter and let the child try again
@@ -485,12 +572,12 @@ function setStatus(kind) {
   el.className = 'status';
   if (kind === 'right') {
     el.classList.add('good');
-    el.innerHTML = ICON_CHECK + '<span>Yes! ' + game.letter + ' is for ' + WORDS[game.letter][0] + '</span>';
+    el.innerHTML = ICON_CHECK + '<span>Yes! ' + game.letter + ' is for ' + game.word + '</span>';
   } else if (kind === 'wrong') {
     el.classList.add('oops');
     el.innerHTML = ICON_RETRY + '<span>Try again!</span>';
   } else {
-    el.innerHTML = '<span>Which letter is <strong>' + game.letter + '</strong>?</span>';
+    el.innerHTML = '<span>Which letter does <strong>' + game.word + '</strong> start with?</span>';
   }
 }
 
@@ -528,8 +615,8 @@ function finishGame() {
 function wireButtons() {
   $('btn-submit').addEventListener('click', submitAnswer);
   $('btn-hear').addEventListener('click', () => {
-    const [word] = WORDS[game.letter];
-    say(game.letter + '. ' + game.letter + ' is for ' + word);
+    // Just the word, e.g. "Kite"
+    say(game.word);
   });
   $('btn-home').addEventListener('click', askToLeave);
   $('btn-leave-no').addEventListener('click', closeLeaveBox);
@@ -577,3 +664,7 @@ document.querySelectorAll('.version').forEach((el) => { el.textContent = SETTING
 buildSetup();
 buildBuddyPicker();
 wireButtons();
+
+// Voices load a moment after the page on some browsers, so listen for them
+loadVoices();
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', loadVoices);
