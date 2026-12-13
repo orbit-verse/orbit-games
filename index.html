@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090D12">
+  <title>Orbit Games</title>
+  <meta name="claude:search" content="Orbit Games home page listing small, calm browser games for the family. Dark Orbit-styled page with a card that opens ABC Puzzle, a toddler letter game.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared/orbit.css">
+  <style>
+    /* Games home page: a list of game cards */
+    main { max-width: 480px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+    .brand { font-size: 12px; font-weight: 500; letter-spacing: 0.12em; color: var(--color-text-muted); }
+    h1 { margin: 0; font-size: 32px; font-weight: 700; }
+    .lead { margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: var(--color-text-secondary); }
+    .game {
+      display: flex; align-items: center; gap: 16px;
+      text-decoration: none; color: var(--color-text-primary);
+      border: 1px solid var(--color-elevated);
+    }
+    .game img { width: 64px; height: 64px; border-radius: 12px; background: var(--color-elevated); object-fit: contain; flex-shrink: 0; }
+    .game h2 { margin: 0; font-size: 18px; font-weight: 600; }
+    .game p { margin: 4px 0 0; font-size: 14px; color: var(--color-text-secondary); }
+    .game .go { margin-left: auto; color: var(--color-accent); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="brand">ORBIT</span>
+    <div>
+      <h1>Orbit Games</h1>
+      <p class="lead">Small, calm games for the whole family.</p>
+    </div>
+    <a class="card game" href="abc-puzzle/">
+      <img src="abc-puzzle/images/rexy.webp" alt="">
+      <div>
+        <h2>ABC Puzzle</h2>
+        <p>Match letters, win dino puzzle pieces. For toddlers.</p>
+      </div>
+      <svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </a>
+  </main>
+</body>
+</html>
