@@ -89,6 +89,23 @@
 
     .size-grid .toggle { height: 48px; font-size: 16px; }
 
+    /* Voice picker */
+    .voice-row { display: flex; gap: 8px; }
+    .voice-list {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
+      padding: 0 12px;
+      border-radius: var(--radius-input);
+      border: 2px solid var(--color-elevated);
+      background: var(--color-elevated);
+      color: var(--color-text-primary);
+      font-family: inherit;
+      font-size: 16px;
+    }
+    .voice-test { min-height: 48px; padding: 0 16px; }
+    [hidden] { display: none !important; }
+
     /* ---------- Buddy picker ---------- */
     .dino-grid {
       display: grid;
@@ -145,9 +162,8 @@
       gap: 8px;
     }
 
-    .prompt-letter { font-size: 72px; line-height: 1; font-weight: 700; }
-    .prompt-picture { font-size: 64px; line-height: 1.1; }
-    .prompt-word-row { display: flex; align-items: center; gap: 8px; }
+    .prompt-picture { font-size: 96px; line-height: 1.1; }
+    .prompt-word-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
     .prompt-word { font-size: 24px; font-weight: 600; }
     .prompt-word .first { color: var(--color-accent); }
 
@@ -380,6 +396,17 @@
       <div class="size-grid" id="size-grid" role="radiogroup" aria-labelledby="size-title"></div>
     </div>
 
+    <div class="card" id="voice-card" hidden>
+      <div class="card-head">
+        <h2><label for="voice-list">Voice</label></h2>
+        <span class="card-note">Reads the words aloud</span>
+      </div>
+      <div class="voice-row">
+        <select id="voice-list" class="voice-list"></select>
+        <button class="btn btn-secondary voice-test" id="btn-voice-test">Test</button>
+      </div>
+    </div>
+
     <div class="spacer"></div>
     <button class="btn btn-primary" id="btn-start" disabled>Start the game</button>
     <p class="footer nums"><span id="finished-count">0 puzzles finished</span> · <span class="version"></span></p>
@@ -420,7 +447,6 @@
 
     <div class="stage">
       <div class="card prompt">
-        <span class="prompt-letter" id="prompt-letter">A</span>
         <span class="prompt-picture" id="prompt-picture" role="img" aria-label=""></span>
         <div class="prompt-word-row">
           <span class="prompt-word" id="prompt-word"></span>
